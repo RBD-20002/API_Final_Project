@@ -3,7 +3,7 @@
 ![Java](https://img.shields.io/badge/Java-17-orange?logo=openjdk)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.0-brightgreen?logo=springboot)
 ![MongoDB](https://img.shields.io/badge/MongoDB-NoSQL-47A248?logo=mongodb)
-![JWT](https://img.shields.io/badge/Security-JWT-black?logo=jsonwebtokens)
+![JWT](https://img.shields.io/badge/Security-JWT-black?logo=jsonwebtokens) 
 
 Backend principal y núcleo de la lógica de negocio para **StockBox**, una plataforma multiplataforma de gestión inteligente de almacenes e inventarios. Diseñada como una API RESTful sin estado (*stateless*) construida con **Spring Boot**, conectada a **MongoDB** y asegurada mediante **Spring Security + JWT**.
 
