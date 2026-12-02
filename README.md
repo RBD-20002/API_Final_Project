@@ -1,6 +1,6 @@
 # Storage API Management - Backend Principal
 
-Este proyecto constituye el núcleo de la lógica de negocio (Backend) para la plataforma de gestión de almacenes e inventarios. Está diseñado como una API REST monolítica de alto rendimiento utilizando **Spring Boot** y **Java**, conectada a una base de datos no relacional **MongoDB** para ofrecer máxima flexibilidad en el almacenamiento de datos de catálogo.
+Este proyecto constituye el núcleo de la lógica de negocio (Backend) para la plataforma de gestión de almacenes e inventarios. Está diseñado como una API REST utilizando **Spring Boot** y **Java**, conectada a una base de datos no relacional **MongoDB** y protegida con **Spring Security + JWT** para ofrecer autenticación sin estado (*stateless*) y máxima flexibilidad en el almacenamiento de datos de catálogo.
 
 La API sirve de puente directo y seguro para la aplicación móvil nativa desarrollada en **Android Studio**.
 
@@ -8,119 +8,55 @@ La API sirve de puente directo y seguro para la aplicación móvil nativa desarr
 
 ## 🛠️ Stack Tecnológico Utilizado
 
-*   **Lenguaje:** Java 17 (LTS)
-*   **Framework Principal:** Spring Boot 4.1.0
-*   **Base de Datos:** MongoDB (Instancia Local / Compass)
-*   **Gestor de Dependencias:** Maven (vía `maven-wrapper`)
-*   **Persistencia:** Spring Data MongoDB
-*   **Reducción de Boilerplate:** Lombok
+- **Lenguaje:** Java
+- **Framework Principal:** Spring Boot
+- **Seguridad:** Spring Security + JSON Web Tokens (`jjwt` 0.12.6) + `BCryptPasswordEncoder`
+- **Base de Datos:** MongoDB (`bd_final_project`)
+- **Gestor de Dependencias:** Maven
+- **Persistencia:** Spring Data MongoDB
+- **Reducción de Boilerplate:** Lombok
 
 ---
 
 ## 📐 Arquitectura del Sistema
 
-El backend sigue un patrón de arquitectura limpia en capas, garantizando el desacoplamiento de código y facilitando el mantenimiento:
+El backend sigue una arquitectura en capas, garantizando el desacoplamiento del código y facilitando el mantenimiento:
 
-1.  **Capa de Controladores (`.controller`):** Expone los endpoints REST y gestiona las peticiones HTTP de entrada/salida.
-2.  **Capa de Transferencia de Datos (`.dto`):** Objetos planos (DTOs) encargados de recibir la información cruda del cliente móvil sin exponer las entidades de la base de datos.
-3.  **Capa de Servicios (`.service`):** Donde reside la lógica de negocio y las validaciones de datos antes de impactar el almacenamiento.
-4.  **Capa de Acceso a Datos (`.repository`):** Interfaces que extienden de `MongoRepository` para interactuar con la base de datos de manera automatizada.
-5.  **Capa de Entidades (`.entity`):** Mapeo directo a colecciones documentales de MongoDB.
+1. **Capa de Controladores (`.controller`):** Expone los endpoints REST (`CategoryController`, `ProductController`, `UserController`) y gestiona las peticiones HTTP y códigos de estado mediante `ResponseEntity`.
+2. **Capa de Transferencia de Datos (`.dto`):** Objetos planos (`CategoryCreateDTO`, `CategoryUpdateDTO`, `ProductCreateDTO`, `ProductUpdateDTO`, `UserCreateDTO`, `UserLoginDTO`, `UserResponseDTO`) encargados de transportar información entre el cliente y la API sin exponer directamente las entidades de persistencia.
+3. **Capa de Servicios (`.service`):** Contiene la lógica de negocio (`CategoriesService`, `ProductsService`, `UsersService`), validaciones de existencia y propiedad, codificación/verificación de contraseñas y generación de tokens JWT.
+4. **Capa de Acceso a Datos (`.repository`):** Interfaces que extienden de `MongoRepository` (`CategoryRepo`, `ProductRepo`, `UserRepo`) para las consultas y operaciones sobre MongoDB.
+5. **Capa de Seguridad (`.security`):** Componentes de seguridad y autenticación (`SecurityConfig`, `JwtAuthenticationFilter`, `JwtService`).
+6. **Capa de Entidades (`.entity`):** Modelos de dominio mapeados a las colecciones de MongoDB (`categories`, `products`, `users`).
 
 ---
 
 ## 💡 Decisiones Críticas de Diseño y Funcionalidades Clave
 
-Durante el desarrollo se implementaron cambios arquitectónicos vitales para corregir errores de tipado y optimizar la integración con la app móvil:
+Durante el desarrollo se implementaron cambios y mecanismos clave para soportar el catálogo flexible, asegurar las credenciales y facilitar el consumo desde la aplicación móvil:
 
 ### 1. El Atributo Estrella: Formularios Variables y Catálogo Dinámico
-A diferencia de las bases de datos relacionales (como MySQL) donde los atributos de los productos son fijos, en este proyecto se implementó un sistema de **Atributos Dinámicos** aprovechando la naturaleza esquema-libre (*schemaless*) de MongoDB.
-*   Se corrigieron los tipos de datos en el `ProductCreateDTO` (`proAmount` pasó de String a `Integer` y `proPrice` a `Double`) para permitir operaciones aritméticas fiables.
-*   Se integró un campo del tipo `Map<String, Object> dynamicAttributes`. Esto permite que, si un producto pertenece a la categoría "Ropa", Android pueda enviar atributos como `talla` o `color`. Si pertenece a "Comida", puede enviar `fechaCaducidad` o `ingredientes`. La API procesa el mapa y MongoDB lo persiste dinámicamente sin alterar la estructura del backend.
+A diferencia de las bases de datos relacionales donde los campos son fijos, en este proyecto se aprovecha la naturaleza documental de MongoDB para manejar atributos variables y tipos numéricos consistentes:
+- En `ProductCreateDTO` y `ProductUpdateDTO`, `proAmount` se maneja como `Integer` y `proPrice` como `Double`.
+- Se incorpora el campo `Map<String, Object> dynamicAttributes` tanto en los DTOs como en la entidad `Product`. Esto permite que, según la categoría o el contexto del producto (por ejemplo, "Ropa" con `talla` y `color`, o "Comida" con `fechaCaducidad` y `marca`), el cliente envíe pares clave-valor dinámicos sin alterar la estructura fija de la clase.
+- En `ProductsService`, al crear un producto se comprueba que la categoría exista (`findByIdCategory`), y al actualizar un producto se valida que el `idUser` del DTO coincida con el propietario del producto.
 
-### 2. Sincronización Estricta de Persistencia (Query Creation)
-Se reestructuró por completo el módulo de usuarios para corregir errores de inicialización del contexto de Spring (`PropertyReferenceException`). Se garantizó un mapeo simétrico: la entidad `User` define la propiedad como `userEmail`, por lo que la interfaz de persistencia define de manera exacta la firma automatizada `Optional<User> findByUserEmail(String userEmail)`.
+### 2. Autenticación JWT, Hashing de Contraseñas y Seguridad Stateless
+- En `UsersService`, las contraseñas se cifran con `passwordEncoder.encode(...)` al registrar usuarios y se validan con `passwordEncoder.matches(...)` al iniciar sesión.
+- Tanto en el registro como en el login, `JwtService.generationToken(...)` genera un token JWT firmado con `jwt.secret` y tiempo de expiración `jwt.expiration` (incluyendo `subject` con el `userEmail` y el claim `idUser`), devolviéndolo dentro de `UserResponseDTO`.
+- `SecurityConfig` configura la sesión como `SessionCreationPolicy.STATELESS`, deshabilita CSRF, permite públicamente `POST /users` y `POST /users/login`, exige autenticación para el resto de rutas y registra `JwtAuthenticationFilter` antes de `UsernamePasswordAuthenticationFilter` para leer y validar el header `Authorization: Bearer <token>`.
 
-### 3. Seguridad de Enrutamiento y Consumo Móvil (CORS)
-Para permitir que el emulador o dispositivos físicos de Android Studio consuman la API sin ser bloqueados por políticas de seguridad del navegador/sistema, se inyectó la anotación `@CrossOrigin(origins = "*")` en la raíz de todos los controladores.
-
-Asimismo, los métodos de autenticación (`/login`) se migraron forzosamente de peticiones `GET` a **`POST`** para encapsular las credenciales de acceso dentro del cuerpo cifrable de la petición HTTP (`@RequestBody`), evitando la fuga de datos sensibles en los logs de la URL.
+### 3. Configuración CORS y Envío de Credenciales por POST
+- Para permitir que el emulador o dispositivos de Android Studio consuman la API sin bloqueos de origen cruzado, se habilita CORS en `SecurityConfig` (`cors(Customizer.withDefaults())`) y se anota `@CrossOrigin(origins = "*")` en los controladores.
+- El inicio de sesión se expone mediante `POST /users/login` recibiendo `UserLoginDTO` en el cuerpo de la petición (`@RequestBody`) en lugar de enviar credenciales por parámetros en la URL.
 
 ---
 
-## 🛣️ Catálogo de Endpoints (Manual de Pruebas en Postman/Insomnia)
+## ⚙️ Configuración (`application.properties`)
 
-Todas las rutas locales escuchan por defecto en el puerto `8080`. Para pruebas desde el emulador de Android Studio, sustituir `localhost` por la IP puente `10.0.2.2`.
-
-### 👤 Módulo de Usuarios (`/users`)
-
-*   **Registrar un nuevo usuario**
-    *   **Método:** `POST`
-    *   **Ruta:** `http://localhost:8080/users`
-    *   **Body (JSON):**
-        ```json
-        {
-          "userName": "Ricardo",
-          "userEmail": "ricardo@example.com",
-          "userPassword": "miPasswordSeguro123"
-        }
-        ```
-
-*   **Inicio de sesión (Login)**
-    *   **Método:** `POST`
-    *   **Ruta:** `http://localhost:8080/users/login`
-    *   **Body (JSON):**
-        ```json
-        {
-          "userEmail": "ricardo@example.com",
-          "userPassword": "miPasswordSeguro123"
-        }
-        ```
-
-### 🗂️ Módulo de Categorías (`/category`)
-
-*   **Crear una nueva categoría**
-    *   **Método:** `POST`
-    *   **Ruta:** `http://localhost:8080/category`
-    *   **Body (JSON):** `{"catName": "Comida"}`
-
-*   **Listar todas las categorías**
-    *   **Método:** `GET`
-    *   **Ruta:** `http://localhost:8080/category`
-
-*   **Obtener una categoría por su ID único**
-    *   **Método:** `GET`
-    *   **Ruta:** `http://localhost:8080/category/{id}`
-
-### 📦 Módulo de Productos (`/products`)
-
-*   **Crear un producto (Con atributos flexibles)**
-    *   **Método:** `POST`
-    *   **Ruta:** `http://localhost:8080/products`
-    *   **Body (JSON):**
-        ```json
-        {
-          "proName": "Arroz Integral 1kg",
-          "proAmount": 15,
-          "proPrice": 2.45,
-          "proMarketName": "Mercadona",
-          "idCategory": "ID_DE_LA_CATEGORIA_DE_MONGO",
-          "dynamicAttributes": {
-            "fechaCaducidad": "2027-12-31",
-            "marca": "Hacendado"
-          }
-        }
-        ```
-
-*   **Listar el inventario completo**
-    *   **Método:** `GET`
-    *   **Ruta:** `http://localhost:8080/products/all`
-
-*   **Filtrar productos por categoría (Consumo de vistas en la App)**
-    *   **Método:** `GET`
-    *   **Ruta:** `http://localhost:8080/products/category/{id}`
-
-*   **Eliminar un producto físicamente**
-    *   **Método:** `DELETE`
-    *   **Ruta:** `http://localhost:8080/products/{id}`
-
+```properties
+spring.application.name=api-management
+server.port=8080
+spring.mongodb.uri=mongodb://localhost:27017/bd_final_project
+jwt.secret=TU_CLAVE_SECRETA_EN_BASE64
+jwt.expiration=86400000
