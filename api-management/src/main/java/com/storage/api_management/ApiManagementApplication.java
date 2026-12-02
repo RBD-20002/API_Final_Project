@@ -9,5 +9,4 @@ public class ApiManagementApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(ApiManagementApplication.class, args);
 	}
-
 }
