@@ -5,8 +5,8 @@ import com.storage.api_management.dto.ProductUpdateDTO;
 import com.storage.api_management.entity.Product;
 import com.storage.api_management.service.ProductsService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
 
 @RestController
@@ -22,7 +22,7 @@ public class ProductController {
         return productsService.getAllProductByUser(idUser);
     }
 
-    @GetMapping("/category/{idCategory}/user/{idUser")
+    @GetMapping("/category/{idCategory}/user/{idUser}")
     public List<Product> allProductByCategoriesAndUser(@PathVariable String idCategory, @PathVariable String idUser){
         return productsService.getProductsByCategoryAndUser(idCategory, idUser);
     }
@@ -38,8 +38,10 @@ public class ProductController {
     }
 
     @DeleteMapping("/{id}")
-    public String deleteProduct(@PathVariable String id){
-        return productsService.deleteProduct(id);
+    public ResponseEntity<Void> deleteProduct(@PathVariable String id){
+        if(productsService.deleteProduct(id)){
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.notFound().build();
     }
-
 }

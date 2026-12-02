@@ -6,7 +6,6 @@ import com.storage.api_management.entity.Category;
 import com.storage.api_management.service.CategoriesService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
 
 @RestController
