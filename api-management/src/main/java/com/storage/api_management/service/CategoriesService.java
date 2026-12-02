@@ -6,7 +6,6 @@ import com.storage.api_management.entity.Category;
 import com.storage.api_management.repository.CategoryRepo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
 import java.util.List;
 
 @Service
@@ -22,7 +21,6 @@ public class CategoriesService {
     public Category createCategory(CategoryCreateDTO dto){
         Category category = new Category();
         category.setCatName(dto.getCatName());
-        category.setCatName(dto.getCatName());
         category.setCatIconKey(dto.getCatIconKey());
         category.setIdUser(dto.getIdUser());
 
@@ -32,7 +30,7 @@ public class CategoriesService {
     public Category updateCategory(CategoryUpdateDTO dto) {
         Category category = getCategoryById(dto.getIdCategory());
         category.setCatName(dto.getCatName());
-        category.setCatIconKey(dto.getCatIconkey());
+        category.setCatIconKey(dto.getCatIconKey());
         return categoryRepo.save(category);
     }
 

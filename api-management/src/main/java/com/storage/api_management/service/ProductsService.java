@@ -7,7 +7,6 @@ import com.storage.api_management.repository.CategoryRepo;
 import com.storage.api_management.repository.ProductRepo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
 import java.util.List;
 
 @Service
@@ -47,6 +46,11 @@ public class ProductsService {
     public Product updateProduct(ProductUpdateDTO dto) {
         Product product = productRepo.findById(dto.getIdProduct())
                 .orElseThrow(() -> new RuntimeException("Product not found"));
+
+        if (!product.getIdUser().equals(dto.getIdUser())) {
+            throw new RuntimeException("Unauthorized: You do not own this product");
+        }
+
         product.setProName(dto.getProName());
         product.setProAmount(dto.getProAmount());
         product.setProPrice(dto.getProPrice());
@@ -57,14 +61,15 @@ public class ProductsService {
         }
         product.setIdCategory(dto.getIdCategory());
         product.setDynamicAttributes(dto.getDynamicAttributes());
+
         return productRepo.save(product);
     }
 
-    public String deleteProduct(String id){
+    public boolean deleteProduct(String id){
         if(productRepo.findById(id).isPresent()){
             productRepo.deleteById(id);
-            return "Product removed";
+            return true;
         }
-        return "Product not found";
+        return false;
     }
 }
