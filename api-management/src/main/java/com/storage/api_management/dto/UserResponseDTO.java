@@ -13,4 +13,5 @@ public class UserResponseDTO {
     private String idUser;
     private String userName;
     private String userEmail;
+    private String token;
 }
