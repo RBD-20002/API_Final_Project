@@ -12,5 +12,4 @@ import lombok.Setter;
 public class CategoryCreateDTO {
     private String catName;
     private String catIconKey;
-    private String idUser;
 }

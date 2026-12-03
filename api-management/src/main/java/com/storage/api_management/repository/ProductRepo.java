@@ -9,4 +9,6 @@ public interface ProductRepo extends MongoRepository<Product, String> {
     List<Product> findByIdUser(String idUser);
 
     List<Product> findByIdCategoryAndIdUser(String idCategory, String idUser);
+
+    void deleteByIdCategoryAndIdUser(String idCategory, String idUser);
 }

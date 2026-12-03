@@ -18,6 +18,5 @@ public class ProductCreateDTO {
     private String proStatus;
     private String imageUrl = null;
     private String idCategory;
-    private String idUser;
     private Map<String, Object> dynamicAttributes;
 }
