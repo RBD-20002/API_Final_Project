@@ -5,6 +5,7 @@ import com.storage.api_management.dto.CategoryUpdateDTO;
 import com.storage.api_management.entity.Category;
 import com.storage.api_management.service.CategoriesService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -34,5 +35,16 @@ public class CategoryController {
     @GetMapping("/{id}")
     public Category categoryById(@PathVariable String id){
         return categoriesService.getCategoryById(id);
+    }
+
+    @GetMapping
+    public List<Category> getMyCategories() {
+        return categoriesService.getCategoriesByAuthenticatedUser();
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteCategory(@PathVariable String id) {
+        categoriesService.deleteCategory(id);
+        return ResponseEntity.noContent().build();
     }
 }

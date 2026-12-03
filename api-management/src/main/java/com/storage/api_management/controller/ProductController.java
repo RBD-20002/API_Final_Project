@@ -44,4 +44,14 @@ public class ProductController {
         }
         return ResponseEntity.notFound().build();
     }
+
+    @GetMapping
+    public List<Product> getMyProducts() {
+        return productsService.getAllProductsByAuthenticatedUser();
+    }
+
+    @GetMapping("/category/{idCategory}")
+    public List<Product> getMyProductsByCategory(@PathVariable String idCategory) {
+        return productsService.getProductsByCategoryAndAuthenticatedUser(idCategory);
+    }
 }

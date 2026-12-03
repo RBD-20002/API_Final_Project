@@ -2,10 +2,14 @@ package com.storage.api_management.service;
 
 import com.storage.api_management.dto.ProductCreateDTO;
 import com.storage.api_management.dto.ProductUpdateDTO;
+import com.storage.api_management.entity.Category;
 import com.storage.api_management.entity.Product;
+import com.storage.api_management.exception.ResourceNotFoundException;
+import com.storage.api_management.exception.UnauthorizedAccessException;
 import com.storage.api_management.repository.CategoryRepo;
 import com.storage.api_management.repository.ProductRepo;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import java.util.List;
 
@@ -18,16 +22,48 @@ public class ProductsService {
     @Autowired
     private CategoryRepo categoryRepo;
 
-    public List<Product> getAllProductByUser(String idUser){
-        return productRepo.findByIdUser(idUser);
+    private String getAuthenticatedUserId() {
+        return SecurityContextHolder.getContext().getAuthentication().getName();
     }
 
-    public List<Product> getProductsByCategoryAndUser(String idCategory, String idUser){
-        return productRepo.findByIdCategoryAndIdUser(idCategory, idUser);
+    private void validateCategoryOwnership(String idCategory, String authUserId) {
+        Category category = categoryRepo.findByIdCategory(idCategory).orElseThrow(() -> new ResourceNotFoundException("Category not found with ID: " + idCategory));
+
+        if (!category.getIdUser().equals(authUserId)) {
+            throw new UnauthorizedAccessException("Unauthorized: Category does not belong to user");
+        }
     }
 
-    public Product createProduct(ProductCreateDTO dto){
-        categoryRepo.findByIdCategory(dto.getIdCategory()).orElseThrow(() -> new RuntimeException("Category not found"));
+    public List<Product> getAllProductsByAuthenticatedUser() {
+        return productRepo.findByIdUser(getAuthenticatedUserId());
+    }
+
+    public List<Product> getAllProductByUser(String idUser) {
+        String authUserId = getAuthenticatedUserId();
+        if (!authUserId.equals(idUser)) {
+            throw new UnauthorizedAccessException("Unauthorized: Cannot access another user's products");
+        }
+        return productRepo.findByIdUser(authUserId);
+    }
+
+    public List<Product> getProductsByCategoryAndAuthenticatedUser(String idCategory) {
+        String authUserId = getAuthenticatedUserId();
+        validateCategoryOwnership(idCategory, authUserId);
+        return productRepo.findByIdCategoryAndIdUser(idCategory, authUserId);
+    }
+
+    public List<Product> getProductsByCategoryAndUser(String idCategory, String idUser) {
+        String authUserId = getAuthenticatedUserId();
+        if (!authUserId.equals(idUser)) {
+            throw new UnauthorizedAccessException("Unauthorized: Cannot access another user's products");
+        }
+        validateCategoryOwnership(idCategory, authUserId);
+        return productRepo.findByIdCategoryAndIdUser(idCategory, authUserId);
+    }
+
+    public Product createProduct(ProductCreateDTO dto) {
+        String authUserId = getAuthenticatedUserId();
+        validateCategoryOwnership(dto.getIdCategory(), authUserId);
 
         Product product = new Product();
         product.setProName(dto.getProName());
@@ -37,19 +73,22 @@ public class ProductsService {
         product.setProStatus(dto.getProStatus());
         product.setImageUrl(dto.getImageUrl());
         product.setIdCategory(dto.getIdCategory());
-        product.setIdUser(dto.getIdUser());
+        product.setIdUser(authUserId);
         product.setDynamicAttributes(dto.getDynamicAttributes());
 
         return productRepo.save(product);
     }
 
     public Product updateProduct(ProductUpdateDTO dto) {
+        String authUserId = getAuthenticatedUserId();
         Product product = productRepo.findById(dto.getIdProduct())
-                .orElseThrow(() -> new RuntimeException("Product not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with ID: " + dto.getIdProduct()));
 
-        if (!product.getIdUser().equals(dto.getIdUser())) {
-            throw new RuntimeException("Unauthorized: You do not own this product");
+        if (!product.getIdUser().equals(authUserId)) {
+            throw new UnauthorizedAccessException("Unauthorized: You do not own this product");
         }
+
+        validateCategoryOwnership(dto.getIdCategory(), authUserId);
 
         product.setProName(dto.getProName());
         product.setProAmount(dto.getProAmount());
@@ -65,11 +104,18 @@ public class ProductsService {
         return productRepo.save(product);
     }
 
-    public boolean deleteProduct(String id){
-        if(productRepo.findById(id).isPresent()){
-            productRepo.deleteById(id);
-            return true;
+    public boolean deleteProduct(String id) {
+        String authUserId = getAuthenticatedUserId();
+        Product product = productRepo.findById(id).orElse(null);
+
+        if (product == null) {
+            return false;
         }
-        return false;
+        if (!product.getIdUser().equals(authUserId)) {
+            throw new UnauthorizedAccessException("Unauthorized: You do not own this product");
+        }
+
+        productRepo.deleteById(id);
+        return true;
     }
 }
