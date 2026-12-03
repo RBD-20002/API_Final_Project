@@ -18,22 +18,13 @@ public class UserController {
     private UsersService usersService;
 
     @PostMapping
-    public ResponseEntity<?> createUser(@RequestBody UserCreateDTO dto){
-        try {
-            UserResponseDTO createUser = usersService.registerUser(dto);
-            return ResponseEntity.status(HttpStatus.CREATED).body(createUser);
-        }catch (RuntimeException e){
-            return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
-        }
+    public ResponseEntity<UserResponseDTO> createUser(@RequestBody UserCreateDTO dto) {
+        UserResponseDTO createdUser = usersService.registerUser(dto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(createdUser);
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody UserLoginDTO dto){
-        try {
-            UserResponseDTO user = usersService.login(dto);
-            return ResponseEntity.ok(user);
-        }catch (RuntimeException e){
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(e.getMessage());
-        }
+    public ResponseEntity<UserResponseDTO> login(@RequestBody UserLoginDTO dto) {
+        return ResponseEntity.ok(usersService.login(dto));
     }
 }
