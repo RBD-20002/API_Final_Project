@@ -1,0 +1,24 @@
+  services:
+    mongo:
+      image: mongo:7
+      container_name: stockbox-mongo
+      ports:
+        - "27017:27017"
+      volumes:
+        - mongo_data:/data/db
+      restart: unless-stopped
+
+    api:
+      build: .
+      container_name: stockbox-api
+      ports:
+        - "8080:8080"
+      depends_on:
+        - mongo
+      environment:
+        SPRING_MONGODB_URI: mongodb://mongo:27017/bd_final_project
+        SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/bd_final_project
+      restart: unless-stopped
+
+  volumes:
+    mongo_data:
